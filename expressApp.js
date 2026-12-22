@@ -77,9 +77,22 @@ app.delete("/items/:id", (req, res) => {
   res.status(200).json({ message: "Item deleted successfully", item: deletedItem });
 });
 
-const server = http.createServer((req, res) => {
-    res.writeHead(200, { "Content-Type": "application/json" });
+app.use((req, res) => {
+  res.status(404).json({ message: "Route not found" });
 });
+
+app.use((err, req, res, next) => {
+  if (err.type === "entity.parse.failed") {
+    return res.status(400).json({ message: "Invalid JSON in request body" });
+  }
+  console.error(err);
+  res.status(500).json({ message: "Internal server error" });
+});
+
+const server = http.createServer(app);
+
+const findIndexById = (id) => items.findIndex((item) => item.id === Number(id));
+const isPositiveNumber = (value) => typeof value === "number" && value > 0;
 
 server.listen(4000, () => {
     console.log("Server is running on port 4000: http://localhost:4000");
